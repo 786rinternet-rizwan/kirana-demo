@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apna Kirana Store - Online Rate List</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f6f8; color: #1f2937; padding-bottom: 90px; }
+    
+    /* Header */
+    .header { background: #15803d; color: white; padding: 18px 16px; text-align: center; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+    .badge { display: inline-block; background: #fef08a; color: #854d0e; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; margin-top: 6px; }
+
+    /* Container */
+    .container { max-width: 500px; margin: 14px auto; padding: 0 12px; }
+    .section-title { font-size: 15px; font-weight: 700; color: #374151; margin: 14px 0 8px; }
+
+    /* Item Card */
+    .item-card { background: white; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .item-info h3 { font-size: 15px; font-weight: 600; color: #111827; }
+    .item-info p { font-size: 13px; color: #15803d; font-weight: 700; margin-top: 2px; }
+    .item-info span { font-size: 12px; color: #6b7280; font-weight: 400; }
+
+    /* Quantity Buttons */
+    .qty-box { display: flex; align-items: center; gap: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 4px 8px; }
+    .qty-btn { background: #16a34a; color: white; border: none; width: 28px; height: 28px; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .qty-val { font-size: 15px; font-weight: 700; min-width: 18px; text-align: center; }
+
+    /* Customer Details */
+    .details-box { background: white; border-radius: 10px; padding: 14px; margin-top: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .details-box input, .details-box textarea { width: 100%; padding: 10px; margin-top: 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+
+    /* Sticky Bottom Bar */
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 12px 16px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; max-width: 500px; margin: 0 auto; }
+    .total-text { font-size: 13px; color: #4b5563; }
+    .total-amount { font-size: 18px; font-weight: 800; color: #111827; }
+    .wa-btn { background: #25D366; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1 id="shopTitle">Apna Kirana & General Store</h1>
+    <p id="shopSub">Aaj ke Taaza Rates • Free Home Delivery</p>
+    <div class="badge" id="rateDate">Updated Today</div>
+  </div>
+
+  <div class="container">
+    <div class="section-title">Saman Chunein (Select Items)</div>
+    <div id="itemList"></div>
+
+    <div class="details-box">
+      <div class="section-title" style="margin-top:0;">Delivery Details</div>
+      <input type="text" id="custName" placeholder="Aapka Naam (e.g. Rahul)" />
+      <textarea id="custAddress" rows="2" placeholder="Ghar ka Pata / Building / Flat No."></textarea>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div>
+      <div class="total-text">Kul Bill (Estimated)</div>
+      <div class="total-amount">₹<span id="grandTotal">0</span></div>
+    </div>
+    <button class="wa-btn" onclick="sendWhatsAppOrder()">WhatsApp Order ➔</button>
+  </div>
+
+  <script>
+    // ==========================================
+    // YAHAN SE DUKAN KI DETAILS AUR RATES BADLEIN
+    // ==========================================
+    const SHOP_NAME = "Apna Kirana & General Store";
+    const SHOP_WHATSAPP = "919876543210"; // 91 ke saath dukandar ka 10-digit number daalein
+
+    const ITEMS = [
+      { id: 1, name: "Chakki Fresh Atta", unit: "5 kg", price: 215 },
+      { id: 2, name: "Lokwan Gehun (Wheat)", unit: "1 kg", price: 38 },
+      { id: 3, name: "Kolam Rice (Chawal)", unit: "1 kg", price: 62 },
+      { id: 4, name: "Basmati Tukda Chawal", unit: "1 kg", price: 75 },
+      { id: 5, name: "Toor Dal (Arhar)", unit: "1 kg", price: 145 },
+      { id: 6, name: "Moong Dal", unit: "1 kg", price: 118 },
+      { id: 7, name: "Sunflower Cooking Oil", unit: "1 Litre", price: 132 },
+      { id: 8, name: "Cheeni (Sugar)", unit: "1 kg", price: 44 },
+      { id: 9, name: "Chai Patti (Tea)", unit: "250 gm", price: 85 }
+    ];
+    // ==========================================
+
+    document.getElementById("shopTitle").innerText = SHOP_NAME;
+    const cart = {};
+
+    function renderItems() {
+      const list = document.getElementById("itemList");
+      list.innerHTML = ITEMS.map(item => `
+        <div class="item-card">
+          <div class="item-info">
+            <h3>${item.name}</h3>
+            <p>₹${item.price} <span>/ ${item.unit}</span></p>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
+            <span class="qty-val" id="qty-${item.id}">0</span>
+            <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateQty(id, change) {
+      cart[id] = Math.max(0, (cart[id] || 0) + change);
+      document.getElementById(`qty-${id}`).innerText = cart[id];
+      calculateTotal();
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      ITEMS.forEach(item => {
+        total += (cart[item.id] || 0) * item.price;
+      });
+      document.getElementById("grandTotal").innerText = total;
+      return total;
+    }
+
+    function sendWhatsAppOrder() {
+      const selectedItems = ITEMS.filter(item => (cart[item.id] || 0) > 0);
+      if (selectedItems.length === 0) {
+        alert("Kripya kam se kam ek saman select karein!");
+        return;
+      }
+
+      const name = document.getElementById("custName").value.trim() || "Customer";
+      const address = document.getElementById("custAddress").value.trim() || "Shop Pickup";
+      const total = calculateTotal();
+
+      let message = `*Naya Order - ${SHOP_NAME}*\n`;
+      message += `👤 *Naam:* ${name}\n`;
+      message += `📍 *Pata:* ${address}\n\n`;
+      message += `*Order List:*\n`;
+
+      selectedItems.forEach((item, index) => {
+        const qty = cart[item.id];
+        message += `${index + 1}. ${item.name} (${item.unit}) x ${qty} = ₹${item.price * qty}\n`;
+      });
+
+      message += `\n💰 *Kul Total: ₹${total}*`;
+
+      const url = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank");
+    }
+
+    renderItems();
+  </script>
+</body>
+  </html>
+  
